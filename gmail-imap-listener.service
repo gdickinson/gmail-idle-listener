@@ -1,0 +1,36 @@
+# gmail-idle-listener.service — run gmail-idle-listener.py as a service.
+#
+# Install:
+#   1. Copy gmail-idle-listener.py somewhere permanent, e.g.
+#      /opt/gmail-idle-listener/gmail-idle-listener.py
+#   2. Create the app-password file beside it (0600):
+#      printf 'xxxx xxxx xxxx xxxx' > /opt/gmail-idle-listener/.gmail-app-password
+#      chmod 0600 /opt/gmail-idle-listener/.gmail-app-password
+#   3. Edit the paths and the GMAIL_IMAP_USER below, then:
+#      sudo cp gmail-imap-listener.service /etc/systemd/system/
+#      sudo systemctl daemon-reload
+#      sudo systemctl enable --now gmail-imap-listener.service
+#   4. First run only, establish the baseline so existing mail is not
+#      reported as new:
+#      GMAIL_IMAP_USER=you@gmail.com \
+#        python3 /opt/gmail-idle-listener/gmail-idle-listener.py --baseline
+
+[Unit]
+Description=Gmail inbound-mail listener (IMAP IDLE, read-only)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=YOUR_USER
+WorkingDirectory=/opt/gmail-idle-listener
+Environment=GMAIL_IMAP_USER=you@gmail.com
+# Optional: HTTP(S) proxy for the IMAP connection (CONNECT tunnel).
+# Environment=HTTPS_PROXY=http://127.0.0.1:8080
+# Environment=HTTP_PROXY=http://127.0.0.1:8080
+ExecStart=/usr/bin/python3 /opt/gmail-idle-listener/gmail-idle-listener.py
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
